@@ -1,0 +1,1 @@
+# OFRP-android_device_xiaomi_rothko
