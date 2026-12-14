@@ -8,6 +8,9 @@
 - The modules in `prebuilt/modules` are the stock `vendor_boot` modules of the android14-11 KMI
   (kernel 6.1.157). HyperOS builds on the same KMI use the same symbol CRCs (checked for 301 against
   302/304), so one image is expected to work across them. A ROM with another KMI needs new modules.
+  Exception: `system_heap.ko` is the HyperOS OS4.0.1.0 EEA build (6.1.162). OS4's `vendor_dlkm`
+  `mtk_sec_heap.ko` needs its extra `is_sec_heap_dmabuf` export; without it the Mali GPU driver does
+  not load and the system hangs at the boot logo.
 
 ## Build
 

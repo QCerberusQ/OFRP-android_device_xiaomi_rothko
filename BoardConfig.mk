@@ -114,6 +114,8 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 # Kernel modules (vendor_boot platform fragment): the stock vendor_boot modules of the
 # android14-11 KMI (6.1.157). The load lists keep the stock order, duplicate mtk_dramc.ko included;
 # depmod regenerates modules.dep, modules.alias and modules.softdep from the modules themselves.
+# Exception: system_heap.ko comes from HyperOS OS4.0.1.0 EEA (6.1.162). It adds the is_sec_heap_dmabuf
+# export that OS4's vendor_dlkm mtk_sec_heap.ko needs; without it the Mali GPU driver cannot load.
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard $(DEVICE_PATH)/prebuilt/modules/*.ko)
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/prebuilt/modules/modules.load))
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/prebuilt/modules/modules.load.recovery))
