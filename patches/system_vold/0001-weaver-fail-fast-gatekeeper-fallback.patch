@@ -7,12 +7,14 @@ waiting, and when the active protector fails, try every protector that
 has Gatekeeper data, as TWRP does (patches/system_vold on the TWRP branch).
 OrangeFox already speaks the AIDL Gatekeeper, so only the fallback and the
 keystore alias fix are ported.
+OrangeFox 087358e skips the wait only when Weaver is not declared; rothko
+declares it, so the wait has to go here.
 
 diff --git a/Decrypt.cpp b/Decrypt.cpp
-index a02bad8..43cb7fc 100755
+index 5f2200c..e17a284 100755
 --- a/Decrypt.cpp
 +++ b/Decrypt.cpp
-@@ -552,8 +552,9 @@ namespace keystore {
+@@ -517,8 +517,9 @@ namespace keystore {
  			// printf("iv: "); output_hex((const unsigned char*)iv, 12); printf("\n");
  
  			KeystoreInfo keystore_info;
@@ -24,7 +26,7 @@ index a02bad8..43cb7fc 100755
  			int32_t error_code;
  			unsigned char* cipher_text = (unsigned char*)byteptr + 12; // The cipher text comes immediately after the IV
  			std::string cipher_text_str(byteptr, byteptr + spblob_data.size() - 14);
-@@ -714,7 +715,7 @@ bool Decrypt_CE_storage(const userid_t user_id, const std::string& secret) {
+@@ -689,7 +690,7 @@ bool Decrypt_CE_storage(const userid_t user_id, const std::string& secret) {
  
  // /* Decrypt_User_Synth_Pass is the TWRP C++ equivalent to spBasedDoVerifyCredential
  //  * https://android.googlesource.com/platform/frameworks/base/+/android-8.0.0_r23/services/core/java/com/android/server/locksettings/LockSettingsService.java#1998 */
@@ -33,7 +35,7 @@ index a02bad8..43cb7fc 100755
  	printf("Attempting to decrypt user's synthetic password\n");
  	bool retval = false;
  	void* weaver_key = NULL;
-@@ -733,7 +734,8 @@ bool Decrypt_User_Synth_Pass(const userid_t user_id, const std::string& Password
+@@ -708,7 +709,8 @@ bool Decrypt_User_Synth_Pass(const userid_t user_id, const std::string& Password
  	long handle = 0;
  	// Get the handle: https://android.googlesource.com/platform/frameworks/base/+/android-8.0.0_r23/services/core/java/com/android/server/locksettings/LockSettingsService.java#2017
  	KeystoreInfo keystore_info;
@@ -43,7 +45,7 @@ index a02bad8..43cb7fc 100755
  	// Now we begin driving unwrapPasswordBasedSyntheticPassword from: https://android.googlesource.com/platform/frameworks/base/+/android-8.0.0_r23/services/core/java/com/android/server/locksettings/SyntheticPasswordManager.java#758
  	// First we read the password data which contains scrypt parameters
  	// printf("pwd N %i R %i P %i salt ", pwd.scryptN, pwd.scryptR, pwd.scryptP); output_hex((char*)pwd.salt, pwd.salt_len); printf("\n");
-@@ -962,6 +964,29 @@ bool Decrypt_User_Synth_Pass(const userid_t user_id, const std::string& Password
+@@ -937,6 +939,29 @@ bool Decrypt_User_Synth_Pass(const userid_t user_id, const std::string& Password
  	return Free_Return(retval, weaver_key, &pwd);
  }
  
@@ -73,7 +75,7 @@ index a02bad8..43cb7fc 100755
  extern "C" int Get_Password_Type(const userid_t user_id, std::string& filename) {
  	struct stat st;
  	char spblob_path_char[PATH_MAX];
-@@ -1042,7 +1067,7 @@ extern "C" bool Decrypt_User(const userid_t user_id, const std::string& Password
+@@ -1017,7 +1042,7 @@ extern "C" bool Decrypt_User(const userid_t user_id, const std::string& Password
  	}
  	if (stat("/data/system_de/0/spblob", &st) == 0) {
  		printf("Using synthetic password method\n");
@@ -83,17 +85,18 @@ index a02bad8..43cb7fc 100755
  	// printf("password filename is '%s'\n", filename.c_str());
  	if (stat(filename.c_str(), &st) != 0) {
 diff --git a/Weaver1.cpp b/Weaver1.cpp
-index a2eeaaa..d0b2f84 100644
+index c8f4dc1..64c9db6 100644
 --- a/Weaver1.cpp
 +++ b/Weaver1.cpp
-@@ -52,7 +52,9 @@ namespace vold {
+@@ -52,8 +52,9 @@ namespace vold {
  
  Weaver::Weaver() {
      const std::string instance = std::string(::aidl::android::hardware::weaver::IWeaver::descriptor) + "/default";
--    AIBinder* binder = AServiceManager_waitForService(instance.c_str());
-+    // rothko: Weaver is declared but runs on the NXP eSE through OMAPI, which recovery cannot start,
-+    // so waiting for it hung "Trying Decryption" forever. Fail fast; Decrypt_User falls back to Gatekeeper.
-+    AIBinder* binder = AServiceManager_checkService(instance.c_str());
-     mAidlDevice = ::aidl::android::hardware::weaver::IWeaver::fromBinder(ndk::SpAIBinder(binder));
- 	if (mAidlDevice == nullptr) {
- 		mDevice = ::android::hardware::weaver::V1_0::IWeaver::getService();
+-    if (AServiceManager_isDeclared(instance.c_str())) {
+-        AIBinder* binder = AServiceManager_waitForService(instance.c_str());
++    // rothko: Weaver is declared but needs the NXP eSE through OMAPI. When it does not come up, waiting for
++    // it hung "Trying Decryption" forever. Fail fast; Decrypt_User falls back to Gatekeeper.
++    if (AIBinder* binder = AServiceManager_checkService(instance.c_str())) {
+         mAidlDevice = ::aidl::android::hardware::weaver::IWeaver::fromBinder(ndk::SpAIBinder(binder));
+     }
+     if (mAidlDevice == nullptr) {
