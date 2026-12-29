@@ -1,0 +1,2 @@
+# Empty on purpose: hides the ROM's own file, which stays in its platform ramdisk when OrangeFox is patched
+# into the ROM's vendor_boot. OrangeFox starts these services itself or does not use them.

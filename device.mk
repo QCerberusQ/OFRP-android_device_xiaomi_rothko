@@ -130,6 +130,10 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/rootdir/etc/fstab.mt6989:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.mt6989 \
     $(DEVICE_PATH)/rootdir/etc/fstab.emmc:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.emmc
 
+# Patches OrangeFox into the ROM's own vendor_boot; run by the OrangeFox zip and by "Flash current OrangeFox"
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/installer/fox_vbpatch.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/fox_vbpatch.sh
+
 # Mtk plpath utils
 PRODUCT_PACKAGES += \
     mtk_plpath_utils \

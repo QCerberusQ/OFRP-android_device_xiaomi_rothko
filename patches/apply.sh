@@ -20,6 +20,7 @@ for patch in "$here"/*/*.patch; do
 		build_make) project=build/make ;;
 		system_core) project=system/core ;;
 		system_vold) project=system/vold ;;
+		vendor_recovery) project=vendor/recovery ;;
 		*) echo "apply.sh: no project known for $dir" >&2; exit 1 ;;
 	esac
 	name="$dir/$(basename "$patch")"

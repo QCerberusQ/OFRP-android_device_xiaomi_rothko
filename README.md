@@ -11,6 +11,8 @@
   Exception: `system_heap.ko` is the HyperOS OS4.0.1.0 EEA build (6.1.162). OS4's `vendor_dlkm`
   `mtk_sec_heap.ko` needs its extra `is_sec_heap_dmabuf` export; without it the Mali GPU driver does
   not load and the system hangs at the boot logo.
+  They are only used while the whole OrangeFox image is flashed. Once the zip has patched the ROM's own
+  `vendor_boot` (see Install), Android and OrangeFox both run with the ROM's modules.
 
 ## Build
 
@@ -38,15 +40,26 @@ mka adbd vendorbootimage
 | `system_vold/0001-weaver-fail-fast-gatekeeper-fallback` | Weaver runs on the eSE, which recovery cannot reach; decryption falls back to Gatekeeper instead of waiting forever |
 | `system_core/0001-recovery-permissive-without-cmdline` | recovery turns SELinux permissive itself, so the `vendor_boot` cmdline stays the stock one that Android boots with |
 | `build_make/0001-compress-ramdisk-with-zstd` | with lz4 the ramdisks do not fit the 64 MiB `vendor_boot` |
+| `vendor_recovery/0001-installer-keep-rom-vendor-boot` | the zip replaces only the recovery ramdisk of the ROM's `vendor_boot` instead of the whole image |
+| `bootable_recovery/0002-reflash-keep-rom-vendor-boot` | the reflash after a ROM install does the same with the new ROM's `vendor_boot` |
 
 ## Install
 
-Back up your own `vendor_boot` first. Then either `fastboot flash vendor_boot_a OrangeFox-*.img`
-(and `_b`), or flash the OrangeFox zip from a recovery: it writes the whole image to both slots.
+Keep a copy of your ROM's stock `vendor_boot` on the PC first. Then:
 
-After a ROM install, OrangeFox copies the booted slot's `vendor_boot` (OrangeFox plus the platform
-modules) to the updated slot, so it stays installed. Do this only with ROMs on the same KMI; for any
-other ROM, turn off the reflash option in the OrangeFox settings before installing it.
+1. `fastboot flash vendor_boot recovery.img` (active slot only; `recovery.img` is in the zip)
+2. boot to recovery and flash the OrangeFox zip. Do not stop after step 1: until the zip is flashed,
+   Android would run with this image's modules instead of the ROM's.
+
+`installer/fox_vbpatch.sh` takes the stock `vendor_boot` of the other slot, replaces its `recovery` fragment
+with OrangeFox and writes the result to both slots. The ROM's modules, dtb and cmdline stay; the platform
+fragment is only recompressed from lz4 to zstd to fit 64 MiB. It stops without writing when the other slot
+holds another ROM version or an unknown image. Only when neither slot holds a ROM `vendor_boot` is the whole
+image written, as before; flash the stock `vendor_boot` to the other slot and the zip again to change that.
+
+After a ROM install, OrangeFox patches the new ROM's `vendor_boot` in the updated slot the same way.
+
+To go back, flash the stock `vendor_boot` to both slots.
 
 ## Credits
 

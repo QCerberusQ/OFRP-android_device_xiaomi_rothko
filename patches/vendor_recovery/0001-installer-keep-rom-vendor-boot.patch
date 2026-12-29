@@ -1,0 +1,31 @@
+Keep the ROM's own vendor_boot when the OrangeFox zip is installed.
+
+The installer wrote the whole OrangeFox image over both slots, so Android then
+ran with the modules, dtb and cmdline of that image instead of the ROM's own
+(HyperOS OS4 hung at the logo because of one old module). When the zip ships
+fox_vbpatch.sh, only the recovery ramdisk of the ROM's vendor_boot is replaced.
+The whole image is still written when neither slot holds a ROM vendor_boot.
+
+diff --git a/installer/META-INF/com/google/android/update-binary b/installer/META-INF/com/google/android/update-binary
+index abb7087..95044b7 100644
+--- a/installer/META-INF/com/google/android/update-binary
++++ b/installer/META-INF/com/google/android/update-binary
+@@ -632,6 +632,18 @@ local F_RAM
+ 
+ # vendor_boot as recovery - flash both slots and return
+ 	if [ "$FOX_VENDOR_BOOT_RECOVERY" = "1" ]; then
++	   # rothko: keep the ROM's own vendor_boot and replace only its recovery ramdisk
++	   if [ -f "$EX_DIR/fox_vbpatch.sh" ]; then
++		tmp=$($GETPROP "ro.boot.slot_suffix")
++		{ sh "$EX_DIR/fox_vbpatch.sh" install "$EX_DIR/recovery.img" "$target" "$tmp" "$tool" 2>&1; echo $? > "$EX_DIR/fox_vbpatch.ret"; } |
++			while read -r tmp; do ui_print "- $tmp"; done
++		tmp=$(cat "$EX_DIR/fox_vbpatch.ret")
++		[ "$tmp" = "0" ] && return
++		[ "$tmp" != "3" ] && abort "- OrangeFox was not installed, see the message above."
++		ui_print "- No ROM vendor_boot in either slot: installing the whole OrangeFox image."
++		ui_print "- The ROM will run with OrangeFox's drivers, not its own, until its vendor_boot is flashed."
++	   fi
++
+ 	   ui_print "- NOTE: vendor_boot-as-recovery is highly experimental! Do not use unless you are absolutely sure that it will not cause problems!"
+ 
+ 	   # replace the entire vendor_boot partition ?

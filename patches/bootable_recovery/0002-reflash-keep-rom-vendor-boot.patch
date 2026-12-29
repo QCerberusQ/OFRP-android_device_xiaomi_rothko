@@ -1,0 +1,43 @@
+Keep the new ROM's vendor_boot when OrangeFox is reflashed after a ROM install.
+
+Flash_Current_Twrp copied the booted slot's whole vendor_boot over the slot the
+ROM was just installed to, with the old ROM's modules, dtb and cmdline. With
+fox_vbpatch.sh in the recovery, only the recovery ramdisk is carried over.
+
+diff --git a/twrpRepacker.cpp b/twrpRepacker.cpp
+index ca3f824..9894295 100755
+--- a/twrpRepacker.cpp
++++ b/twrpRepacker.cpp
+@@ -19,6 +19,7 @@
+ 	along with TWRP.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
++#include <sstream>
+ #include <string>
+ 
+ #include "data.hpp"
+@@ -346,6 +347,24 @@ bool twrpRepacker::Flash_Current_Twrp() {
+ 		}
+ 		PartitionManager.Unlock_Block_Partitions();
+ 
++		// rothko: after a ROM install the other slot holds the new ROM's vendor_boot; the script keeps it and
++		// replaces only its recovery ramdisk
++		const std::string patch_script = "/system/bin/fox_vbpatch.sh";
++		if (dest_partition == "/vendor_boot" && TWFunc::Path_Exists(patch_script)) {
++			std::string output, line;
++			gui_msg(Msg(msg::kHighlight, "lang_wait=Please wait ..."));
++			int ret = TWFunc::Exec_Cmd("sh " + patch_script + " reflash " + root + " " + src.substr(root.size()), output, true);
++			std::istringstream lines(output);
++			while (std::getline(lines, line))
++				gui_print("%s\n", line.c_str());
++			if (ret != 0) {
++				LOGERR("Failed to flash the %s image\n\n", dest_partition.c_str());
++				return false;
++			}
++			gui_print("Finished flashing the %s image\n\n", dest_partition.c_str());
++			return true;
++		}
++
+ 		// only copy the relevant active slot to the inactive slot, on the basis that the recovery currently running
+ 		// in the active slot can simply be copied over to the inactive slot, so that both have the same recovery image
+ 		std::string command = "dd bs=1048576 if=" + src + " of=" + dest;

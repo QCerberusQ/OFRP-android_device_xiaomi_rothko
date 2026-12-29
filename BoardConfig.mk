@@ -233,6 +233,6 @@ OF_STATUS_H := 96
 OF_STATUS_INDENT_LEFT := 48
 OF_STATUS_INDENT_RIGHT := 48
 OF_CLOCK_POS := 1
-# "Flash current OrangeFox" and the reflash after a ROM install copy the booted slot's whole vendor_boot
-# to the other slot with dd (twrpRepacker::Flash_Current_Twrp). Never set OF_RECOVERY_AB_FULL_REFLASH_RAMDISK:
+# "Flash current OrangeFox" and the reflash after a ROM install patch the other slot's own vendor_boot with
+# installer/fox_vbpatch.sh (twrpRepacker::Flash_Current_Twrp). Never set OF_RECOVERY_AB_FULL_REFLASH_RAMDISK:
 # that path repacks the ramdisk with magiskboot, which cannot handle the zstd fragments.
